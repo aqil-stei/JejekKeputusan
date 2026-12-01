@@ -1,0 +1,676 @@
+/* Panel "04 / OTOMASI". Semua kelas diawali "oto-" supaya tidak bentrok
+   dengan style.css lama. Warna memakai variabel dari style.css. */
+
+.oto-section {
+  padding: 0 4.1% 34px;
+  margin-top: -14px;
+}
+
+.oto-panel {
+  padding: 20px 20px 20px;
+}
+
+/* ---------- Tab ---------- */
+
+.oto-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 14px 0 16px;
+  overflow-x: auto;
+}
+
+.oto-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 12px;
+  font: 600 12px var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.oto-tab:hover {
+  color: var(--ink);
+}
+
+.oto-tab.aktif {
+  color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+.oto-kosong {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 10px 0;
+}
+
+/* ---------- Form tambah anggota ---------- */
+
+.oto-form {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+
+.oto-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font: 600 10px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.oto-form input {
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 10px;
+  font: 400 13px var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.oto-form input:focus {
+  outline: 2px solid var(--green-soft);
+  border-color: var(--green);
+}
+
+.oto-tombol-utama {
+  height: 34px;
+  padding: 0 14px;
+  background: var(--green);
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  font: 600 12px var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.oto-tombol-utama:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* ---------- Tabel anggota ---------- */
+
+/* Tabel boleh digeser ke samping di layar sempit tanpa menggeser halaman */
+.oto-tabel-wadah {
+  overflow-x: auto;
+}
+
+.oto-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.oto-tabel th {
+  text-align: left;
+  font: 600 10px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.oto-tabel td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.oto-nonaktif td {
+  color: var(--muted);
+}
+
+.oto-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.oto-status.aktif {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.oto-tanda {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  background: var(--yellow-soft);
+  color: var(--yellow);
+}
+
+.oto-aksi {
+  white-space: nowrap;
+}
+
+.oto-aksi button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font: 500 11px var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.oto-aksi button:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.oto-aksi .oto-hapus:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+/* ---------- Tab Pengumuman ---------- */
+
+.oto-subjudul {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+
+.oto-subjudul:first-child {
+  margin-top: 0;
+}
+
+.oto-subjudul h3,
+.oto-pratinjau-kepala h3 {
+  font: 700 13px var(--display);
+  color: var(--ink);
+  margin: 0;
+}
+
+.oto-tombol-kecil {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font: 500 11px var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.oto-tombol-kecil:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* Kartu perubahan */
+.oto-kartu {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--paper);
+}
+
+.oto-kartu.dipilih {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-soft);
+}
+
+.oto-kartu-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.oto-sumber {
+  font: 500 10px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.oto-dari-ke {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.oto-dari-ke small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.oto-label {
+  display: block;
+  font: 600 10px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 2px;
+}
+
+.oto-panah {
+  color: var(--green);
+  font-weight: 700;
+  padding-top: 14px;
+}
+
+.oto-kartu .oto-tombol-utama {
+  height: 30px;
+}
+
+/* Lencana kecil (status) */
+.oto-lencana {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: var(--canvas);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.oto-lencana.hijau {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.oto-lencana.kuning {
+  background: var(--yellow-soft);
+  color: var(--yellow);
+}
+
+.oto-lencana.merah {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* Status menunggu LLM */
+.oto-menunggu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--green);
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.oto-menunggu small {
+  color: var(--muted);
+}
+
+.oto-putar {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--green);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: oto-putar 0.8s linear infinite;
+}
+
+@keyframes oto-putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Pratinjau */
+#oto-pratinjau {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px;
+  margin: 10px 0;
+  background: var(--canvas);
+}
+
+#oto-pratinjau:has(.oto-menunggu) {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.oto-pratinjau-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.oto-pratinjau-kepala .oto-tombol-kecil {
+  margin-left: auto;
+}
+
+.oto-catatan {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--yellow);
+}
+
+.oto-pratinjau-isi {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.oto-kolom h4 {
+  font: 600 11px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin: 12px 0 6px;
+}
+
+.oto-kolom h4:first-child {
+  margin-top: 0;
+}
+
+.oto-kolom h4 small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.oto-daftar-centang {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.oto-centang {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.oto-centang small {
+  color: var(--muted);
+}
+
+.oto-isian {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 10px var(--sans);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.oto-isian input,
+.oto-isian textarea {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 7px 10px;
+  font: 400 13px var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  text-transform: none;
+  letter-spacing: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.oto-isian textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.oto-isian input:focus,
+.oto-isian textarea:focus {
+  outline: 2px solid var(--green-soft);
+  border-color: var(--green);
+}
+
+.oto-baris {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+}
+
+.oto-peringatan {
+  border: 1px solid var(--yellow);
+  background: var(--yellow-soft);
+  color: var(--yellow);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.oto-peringatan .oto-centang {
+  margin-top: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.oto-hasil {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.oto-hasil.gagal {
+  color: var(--red);
+}
+
+.oto-hasil ul {
+  margin: 6px 0 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.oto-hasil li.ok {
+  color: var(--green);
+}
+
+.oto-hasil li.gagal {
+  color: var(--red);
+}
+
+/* Kalender dan .ics */
+.oto-info {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.oto-info-kuat {
+  color: var(--green);
+  background: var(--green-soft);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+.oto-tombol-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.oto-tombol-baris .oto-tombol-utama {
+  width: auto;
+}
+
+.oto-tombol-kecil:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.oto-hasil a {
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* ---------- Tab Folder masuk ---------- */
+
+.oto-folder-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.oto-folder-kepala .oto-tombol-utama {
+  width: auto;
+}
+
+/* Saklar: checkbox asli disembunyikan, diganti jalur hijau */
+.oto-saklar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 13px var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.oto-saklar input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.oto-saklar-jalur {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--line);
+  transition: background .15s;
+  flex-shrink: 0;
+}
+
+.oto-saklar-jalur::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 2px #0003;
+  transition: transform .15s;
+}
+
+.oto-saklar input:checked + .oto-saklar-jalur {
+  background: var(--green);
+}
+
+.oto-saklar input:checked + .oto-saklar-jalur::after {
+  transform: translateX(16px);
+}
+
+.oto-saklar input:focus-visible + .oto-saklar-jalur {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.oto-status-pantau {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.oto-memproses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+}
+
+.oto-info code {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  background: var(--canvas);
+  padding: 1px 4px;
+  border-radius: 3px;
+  word-break: break-all;
+}
+
+.oto-keterangan {
+  color: var(--red);
+  font-size: 12px;
+}
+
+/* ---------- Layar sempit ---------- */
+
+@media (max-width: 760px) {
+  .oto-section {
+    padding: 0 12px 26px;
+    margin-top: -16px;
+  }
+
+  .oto-panel {
+    padding: 16px 15px;
+  }
+
+  .oto-form,
+  .oto-pratinjau-isi,
+  .oto-dari-ke {
+    grid-template-columns: 1fr;
+  }
+
+  .oto-panah {
+    padding-top: 0;
+    transform: rotate(90deg);
+    justify-self: start;
+  }
+
+  .oto-baris {
+    grid-template-columns: 1fr 1fr;
+  }
+}

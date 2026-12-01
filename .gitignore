@@ -4,3 +4,10 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 .DS_Store
+
+# Otomasi: rahasia dan folder catatan
+.env
+rahasia/
+data/catatan_masuk/
+data/catatan_diproses/
+data/catatan_gagal/

@@ -1,0 +1,6 @@
+# Opsional: hanya untuk fitur Google Calendar (Tahap 3).
+# Aplikasi tetap berjalan tanpa library ini.
+# Pasang di Conda base: pip install -r requirements.txt
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2

@@ -19,6 +19,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 from xml.etree import ElementTree
 
+from otomasi import data as otomasi_data  # [OTOMASI] tabel dan data anggota tim
+from otomasi import pengumuman as otomasi_pengumuman  # [OTOMASI] draf pengumuman (LLM)
+from otomasi import surel as otomasi_surel  # [OTOMASI] kirim email Gmail
+from otomasi import kalender as otomasi_kalender  # [OTOMASI] Google Calendar + .ics (library Google opsional)
+from urllib.parse import parse_qs  # [OTOMASI] membaca ?decision_id=... untuk unduhan .ics
+import threading  # [OTOMASI] kunci bersama unggahan manual + pemantau folder
+from otomasi import pemantau as otomasi_pemantau  # [OTOMASI] pemantau folder catatan_masuk
+
 ROOT = Path(__file__).parent
 DB_PATH = Path(os.environ.get("JEJAK_DB", ROOT / "data" / "jejakkeputusan.db"))
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -58,6 +66,7 @@ def init_db():
           text TEXT NOT NULL
         );
         """)
+        otomasi_data.buat_tabel(db)  # [OTOMASI] tabel baru, aman untuk database lama
         if db.execute("SELECT COUNT(*) FROM meetings").fetchone()[0] == 0:
             _seed(db)
 
@@ -322,6 +331,100 @@ def process_upload(filename, content, meeting_date, title):
     return {"events":events,"count":len(events)}
 
 
+# [OTOMASI] Rute anggota tim. Isi logikanya ada di otomasi/data.py.
+def api_members(path, payload):
+    with connect() as db:
+        if path == "/api/members":
+            otomasi_data.tambah_anggota(db, payload.get("name"), payload.get("email"), payload.get("role"))
+        elif path == "/api/members/toggle":
+            otomasi_data.ubah_aktif_anggota(db, payload.get("id"), bool(payload.get("active")))
+        elif path == "/api/members/delete":
+            otomasi_data.hapus_anggota(db, payload.get("id"))
+        # Kirim balik daftar terbaru supaya tampilan langsung diperbarui
+        return {"ok": True, "members": otomasi_data.daftar_anggota(db)}
+
+
+# [OTOMASI] Susun draf pengumuman. TIDAK mengirim apa pun.
+def api_announce_draft(payload):
+    decision_id = payload.get("decision_id")
+    db = connect()
+    try:
+        perubahan = otomasi_data.ambil_perubahan(db, decision_id)
+        sudah_terkirim = otomasi_data.penerima_terkirim(db, decision_id)
+        # Acara kalender yang sudah ada (untuk keputusan baru atau lama), kalau ada
+        kalender = otomasi_data.cari_acara_kalender(db, [decision_id, perubahan["old_decision_id"]])
+    finally:
+        db.close()  # tutup dulu: panggilan LLM bisa lama, database jangan ikut terkunci
+    draf = otomasi_pengumuman.susun_pengumuman(perubahan)
+    return {"ok": True, "draf": draf, "perubahan": perubahan, "sudah_terkirim": sudah_terkirim,
+            "kalender": kalender}
+
+
+# [OTOMASI] Buat teks .ics untuk satu perubahan (UID tetap sepanjang rantai keputusan).
+def buat_ics_perubahan(db, decision_id, acara):
+    uid, urutan = otomasi_kalender.uid_acara(db, decision_id)
+    keterangan = otomasi_kalender.keterangan_keputusan(db, decision_id)
+    return otomasi_kalender.buat_ics(acara, uid, urutan, keterangan)
+
+
+# [OTOMASI] Kirim email. Hanya dipanggil oleh tombol "Kirim email" di tampilan.
+def api_announce_email(payload):
+    with connect() as db:
+        decision_id = payload.get("decision_id")
+        otomasi_data.ambil_perubahan(db, decision_id)  # pastikan memang perubahan yang siap diumumkan
+        penerima = otomasi_surel.kumpulkan_penerima(db, payload.get("anggota_ids"), payload.get("email_tambahan"))
+        lampiran = None
+        if payload.get("lampirkan_ics"):
+            lampiran = buat_ics_perubahan(db, decision_id, payload.get("acara"))
+        hasil = otomasi_surel.kirim_email(penerima, payload.get("subjek"), payload.get("isi"), decision_id, db,
+                                          lampiran_ics=lampiran, kirim_ulang=bool(payload.get("kirim_ulang")))
+    return {"ok": True, **hasil}
+
+
+# [OTOMASI] Perbarui Google Calendar. Hanya dipanggil oleh tombol "Perbarui Google Calendar".
+def api_announce_calendar(payload):
+    with connect() as db:
+        decision_id = payload.get("decision_id")
+        perubahan = otomasi_data.ambil_perubahan(db, decision_id)  # keputusan lama diambil server
+        peserta = otomasi_surel.kumpulkan_penerima(db, payload.get("anggota_ids"), payload.get("email_tambahan"))
+        hasil = otomasi_kalender.sinkron_kalender(db, decision_id, perubahan["old_decision_id"],
+                                                  payload.get("acara"), peserta)
+    return {"ok": True, **hasil}
+
+
+# [OTOMASI] Unduh .ics. Data acara ikut di alamat karena bisa sudah diedit di pratinjau.
+def api_announce_ics(query):
+    nilai = {kunci: isi[0] for kunci, isi in parse_qs(query).items()}
+    acara = {"ada_acara": True, "judul": nilai.get("judul", ""), "tanggal": nilai.get("tanggal", ""),
+             "jam_mulai": nilai.get("jam_mulai", ""), "jam_selesai": nilai.get("jam_selesai", ""),
+             "lokasi": nilai.get("lokasi", "")}
+    with connect() as db:
+        otomasi_data.ambil_perubahan(db, nilai.get("decision_id"))
+        return buat_ics_perubahan(db, nilai.get("decision_id"), acara).encode("utf-8")
+
+
+# [OTOMASI] Satu kunci untuk SEMUA pemrosesan catatan: unggahan manual dan pemantau folder
+# tidak boleh berjalan bersamaan (keduanya memanggil LLM dan menulis ke database).
+KUNCI_PROSES = threading.Lock()
+BATAS_TUNGGU_KUNCI = 300  # detik
+
+
+# [OTOMASI] process_upload yang sama, tetapi menunggu giliran memegang kunci dulu.
+def process_upload_terkunci(filename, content, meeting_date, title):
+    if not KUNCI_PROSES.acquire(timeout=BATAS_TUNGGU_KUNCI):
+        raise ValueError("Masih ada catatan lain yang sedang diproses (pemantau folder). Coba lagi sebentar.")
+    try:
+        return process_upload(filename, content, meeting_date, title)
+    finally:
+        KUNCI_PROSES.release()
+
+
+# [OTOMASI] Status pemantau + riwayat folder masuk.
+def api_inbox():
+    with connect() as db:
+        return {"status": otomasi_pemantau.status(), "files": otomasi_data.daftar_inbox(db)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*_): pass
     def send_json(self,code,obj):
@@ -329,6 +432,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/state"):
             return self.send_json(200,api_state())
+        # [OTOMASI] daftar anggota tim
+        if urlparse(self.path).path == "/api/members":
+            with connect() as db:
+                return self.send_json(200, {"members": otomasi_data.daftar_anggota(db)})
+        # [OTOMASI] perubahan siap diumumkan dan riwayat notifikasi
+        if urlparse(self.path).path == "/api/changes":
+            with connect() as db:
+                return self.send_json(200, {"changes": otomasi_data.daftar_perubahan(db)})
+        if urlparse(self.path).path == "/api/notifications":
+            with connect() as db:
+                return self.send_json(200, {"notifications": otomasi_data.daftar_notifikasi(db)})
+        # [OTOMASI] unduh file .ics
+        if urlparse(self.path).path == "/api/announce/ics":
+            try:
+                isi_ics = api_announce_ics(urlparse(self.path).query)
+            except Exception as exc:
+                return self.send_json(400, {"error": str(exc)})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/calendar; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="acara.ics"')
+            self.send_header("Content-Length", str(len(isi_ics)))
+            self.end_headers()
+            return self.wfile.write(isi_ics)
+        # [OTOMASI] status pemantau folder dan riwayatnya
+        if urlparse(self.path).path == "/api/inbox":
+            return self.send_json(200, api_inbox())
         path=urlparse(self.path).path
         if path=="/": path="/index.html"
         target=(ROOT/"static"/path.lstrip("/")).resolve()
@@ -343,13 +472,35 @@ class Handler(BaseHTTPRequestHandler):
                 parts={part.get_param("name",header="content-disposition"):part for part in message.iter_parts()}
                 filepart=parts.get("file")
                 if filepart is None or not filepart.get_filename(): raise ValueError("Pilih file catatan rapat terlebih dahulu.")
-                result=process_upload(filepart.get_filename(),filepart.get_payload(decode=True),
+                result=process_upload_terkunci(filepart.get_filename(),filepart.get_payload(decode=True),
                   parts.get("date").get_content().strip() if parts.get("date") else "",
                   parts.get("title").get_content().strip() if parts.get("title") else "")
                 return self.send_json(200,{"ok":True,**result})
             payload=json.loads(raw or b"{}")
             if self.path=="/api/resolve": resolve_alert(payload)
             elif self.path=="/api/confirm": resolve_confirmation(payload)
+            # [OTOMASI] tambah / aktif-nonaktif / hapus anggota tim
+            elif self.path in ("/api/members", "/api/members/toggle", "/api/members/delete"):
+                return self.send_json(200, api_members(self.path, payload))
+            # [OTOMASI] draf pengumuman dan kirim email
+            elif self.path == "/api/announce/draft":
+                return self.send_json(200, api_announce_draft(payload))
+            elif self.path == "/api/announce/email":
+                return self.send_json(200, api_announce_email(payload))
+            # [OTOMASI] Google Calendar
+            elif self.path == "/api/announce/calendar":
+                return self.send_json(200, api_announce_calendar(payload))
+            # [OTOMASI] pemantau folder: saklar dan "Cek sekarang"
+            elif self.path == "/api/inbox/toggle":
+                if payload.get("aktif"):
+                    otomasi_pemantau.nyalakan()
+                else:
+                    otomasi_pemantau.matikan()
+                return self.send_json(200, {"ok": True, **api_inbox()})
+            elif self.path == "/api/inbox/check":
+                # process_upload ASLI: kuncinya dipegang oleh proses_satu sendiri
+                hasil = otomasi_pemantau.proses_satu(process_upload, KUNCI_PROSES, connect)
+                return self.send_json(200, {"ok": True, "hasil": hasil, **api_inbox()})
             else: return self.send_json(404,{"error":"Rute tidak ditemukan."})
             return self.send_json(200,{"ok":True})
         except Exception as exc: return self.send_json(400,{"error":str(exc)})
@@ -357,6 +508,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=="__main__":
     init_db()
+    otomasi_pemantau.mulai_thread(process_upload, KUNCI_PROSES, connect)  # [OTOMASI] saklar default MATI
     port=int(os.environ.get("PORT","7860"))
     print(f"JejakKeputusan berjalan di http://127.0.0.1:{port} | Ollama: {OLLAMA_URL} ({OLLAMA_MODEL})")
     ThreadingHTTPServer(("127.0.0.1",port),Handler).serve_forever()
